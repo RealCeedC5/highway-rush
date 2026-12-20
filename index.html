@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Highway Rush</title>
+<meta name="claude:search" content="Highway Rush is a top-down retro pixel-art arcade driving game. The player weaves through highway traffic, overtakes cars, trucks and buses, scores near misses and combos, fires nitro, and unlocks cosmetic cars in a garage. It plays like an endless runner or traffic racer, with Endless, Time Attack and One Life modes, day and night, keyboard and touch controls.">
+<meta name="description" content="Retro pixel-art highway overtaking game. Weave through traffic, chain near misses and unlock cars.">
+<meta name="theme-color" content="#14161d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%232c2e37'/%3E%3Crect x='7' y='0' width='2' height='4' fill='%23ece7da'/%3E%3Crect x='7' y='12' width='2' height='4' fill='%23ece7da'/%3E%3Crect x='4' y='4' width='8' height='9' fill='%23e2433a'/%3E%3Crect x='5' y='6' width='6' height='2' fill='%231f2b40'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="Highway Rush game view"></canvas>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hud">
+    <div class="hud-row">
+      <div class="plate plate-score">
+        <div class="lbl">Score</div>
+        <div class="big" id="hud-score">0</div>
+        <div class="sub">Best <b id="hud-best">0</b></div>
+      </div>
+      <div class="hud-mid">
+        <button class="pause-btn" data-action="pause" aria-label="Pause">II</button>
+        <div class="timer" id="hud-timer" hidden>1:30</div>
+      </div>
+      <div class="plate plate-speed">
+        <div class="lbl">km/h</div>
+        <div class="big" id="hud-speed">0</div>
+        <div class="sub"><b id="hud-dist">0.00</b> km</div>
+      </div>
+    </div>
+    <div class="hud-combo" id="hud-combo">
+      <div class="mult" id="hud-mult">x1.0</div>
+      <div class="combo-meta"><span id="hud-combo-count">Combo 0</span> · <span id="hud-passes">0 passed</span></div>
+      <div class="combo-bar"><i id="hud-combo-bar"></i></div>
+    </div>
+    <div class="hud-bottom">
+      <div class="nitro" id="hud-nitro">
+        <span class="lbl">Nitro</span>
+        <div class="nitro-bar"><i id="hud-nitro-fill"></i></div>
+        <span class="key" id="hud-nitro-key">Space</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Touch controls -->
+  <div id="touch" class="touch" hidden>
+    <button class="tbtn tleft" data-input="left" aria-label="Steer left"><span>&#9664;</span></button>
+    <button class="tbtn tnitro" data-input="nitro" aria-label="Nitro"><span>NOS</span></button>
+    <button class="tbtn tright" data-input="right" aria-label="Steer right"><span>&#9654;</span></button>
+  </div>
+
+  <div id="countdown" class="countdown" aria-live="assertive"></div>
+
+  <!-- Main menu -->
+  <section id="screen-menu" class="screen menu active" aria-label="Main menu">
+    <div class="topbar">
+      <div class="coins" title="Coins"><i class="coin-ico"></i><b class="coin-count">0</b></div>
+    </div>
+    <div class="title-wrap">
+      <div class="title-sign">
+        <div class="sign-route"><span class="shield">R1</span> Exit 1</div>
+        <h1>Highway<span>Rush</span></h1>
+        <div class="sign-foot">Overtake &#183; Survive &#183; Repeat</div>
+      </div>
+      <div class="posts"><i></i><i></i></div>
+    </div>
+    <div class="panel menu-panel">
+      <div class="mode-select">
+        <button class="arrow" data-action="mode-prev" aria-label="Previous mode">&#9664;</button>
+        <div class="mode-card">
+          <div class="mode-name" id="mode-name">Endless</div>
+          <div class="mode-tag" id="mode-tag">Classic</div>
+          <div class="mode-desc" id="mode-desc"></div>
+          <div class="mode-best">Best <b id="mode-best">0</b></div>
+        </div>
+        <button class="arrow" data-action="mode-next" aria-label="Next mode">&#9654;</button>
+      </div>
+      <div class="mode-dots" id="mode-dots"></div>
+      <button class="btn primary big" data-action="play" id="btn-play">Play</button>
+      <div class="row">
+        <button class="btn" data-action="garage">Garage</button>
+        <button class="btn" data-action="settings">Settings</button>
+      </div>
+    </div>
+    <div class="hint" id="controls-hint"></div>
+  </section>
+
+  <!-- Garage -->
+  <section id="screen-garage" class="screen" aria-label="Garage">
+    <div class="panel garage-panel">
+      <header class="screen-head">
+        <button class="btn small" data-action="back" aria-label="Back to menu">&#9664; Back</button>
+        <h2>Garage</h2>
+        <div class="coins"><i class="coin-ico"></i><b class="coin-count">0</b></div>
+      </header>
+      <div class="garage-main">
+        <div class="garage-stage"><canvas id="garage-preview" width="120" height="168"></canvas></div>
+        <div class="garage-info">
+          <div class="car-name" id="car-name">Rookie</div>
+          <div class="car-status" id="car-status"></div>
+          <p class="car-blurb" id="car-blurb"></p>
+          <div class="paints" id="car-paints" role="group" aria-label="Paint"></div>
+          <button class="btn primary" id="car-action" data-action="car-action">Select</button>
+        </div>
+      </div>
+      <div class="car-grid" id="car-grid"></div>
+      <p class="note">Cars are cosmetic. Every car handles the same, so your best score is pure skill.</p>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section id="screen-settings" class="screen" aria-label="Settings">
+    <div class="panel settings-panel">
+      <header class="screen-head">
+        <button class="btn small" data-action="back" aria-label="Back to menu">&#9664; Back</button>
+        <h2>Settings</h2>
+        <span class="head-spacer"></span>
+      </header>
+      <div class="settings-list" id="settings-list"></div>
+      <h3>Controls</h3>
+      <dl class="controls">
+        <dt>A / &#8592;</dt><dd>Change lane left</dd>
+        <dt>D / &#8594;</dt><dd>Change lane right</dd>
+        <dt>W / &#8593;</dt><dd>Hold to boost (more points, less time to react)</dd>
+        <dt>S / &#8595;</dt><dd>Hold to brake</dd>
+        <dt>Space</dt><dd>Nitro, when the meter is at least a third full</dd>
+        <dt>P / Esc</dt><dd>Pause</dd>
+        <dt>Touch</dt><dd>Tap the left or right half of the screen to change lane</dd>
+      </dl>
+      <h3>Scoring</h3>
+      <ul class="tips">
+        <li>Every car you pass scores and builds your combo. Five in a row adds x0.5, up to x5.</li>
+        <li><b>Near miss:</b> dodge out of a car's lane at the last moment, or cut in tight right in front of it.</li>
+        <li><b>Perfect overtake:</b> do both on the same car.</li>
+        <li>Nitro and higher speed multiply everything.</li>
+      </ul>
+      <button class="btn danger" data-action="reset">Reset progress</button>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section id="screen-pause" class="screen dim" aria-label="Paused">
+    <div class="panel small-panel">
+      <h2>Paused</h2>
+      <button class="btn primary" data-action="resume">Resume</button>
+      <button class="btn" data-action="restart">Restart</button>
+      <button class="btn" data-action="menu">Main menu</button>
+    </div>
+  </section>
+
+  <!-- Game over -->
+  <section id="screen-over" class="screen dim" aria-label="Game over">
+    <div class="panel over-panel">
+      <h2 id="over-title">Wrecked!</h2>
+      <div class="over-mode" id="over-mode">Endless</div>
+      <div class="over-score" id="over-score">0</div>
+      <div class="new-best" id="over-newbest" hidden>New best!</div>
+      <dl class="stats">
+        <div><dt>Best</dt><dd id="over-best">0</dd></div>
+        <div><dt>Overtakes</dt><dd id="over-overtakes">0</dd></div>
+        <div><dt>Near misses</dt><dd id="over-near">0</dd></div>
+        <div><dt>Perfect</dt><dd id="over-perfect">0</dd></div>
+        <div><dt>Distance</dt><dd id="over-distance">0 km</dd></div>
+        <div><dt>Max combo</dt><dd id="over-combo">0</dd></div>
+      </dl>
+      <div class="coins-earned"><i class="coin-ico"></i> +<b id="over-coins">0</b> coins <span id="over-unlock"></span></div>
+      <div class="row">
+        <button class="btn primary" data-action="restart" id="btn-restart">Restart</button>
+        <button class="btn" data-action="menu">Menu</button>
+      </div>
+      <div class="hint keys-only">Enter to restart &#183; Esc for menu</div>
+    </div>
+  </section>
+
+  <div id="dialog" class="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="dialog-text">
+    <div class="panel small-panel">
+      <p id="dialog-text"></p>
+      <div class="row">
+        <button class="btn primary" id="dialog-ok">OK</button>
+        <button class="btn" id="dialog-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast" aria-live="polite"></div>
+
+  <div id="boot-msg" class="boot-msg" hidden>
+    <p>Highway Rush needs to be served over http(s) to load its modules.</p>
+    <p>Open it from GitHub Pages, or run <code>python3 -m http.server</code> in this folder and visit <code>http://localhost:8000</code>.</p>
+  </div>
+</div>
+<script>
+  // ES modules don't load from file://. Explain instead of showing a blank screen.
+  if (location.protocol === 'file:') document.getElementById('boot-msg').hidden = false;
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
